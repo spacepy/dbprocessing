@@ -60,6 +60,13 @@ class DBFormatterTests(unittest.TestCase):
         self.assertEqual('stuff(\d{3})([0-3]\d\d)89',
                          self.fmtr.re('stuff{MILLI}{j:03d}{d:2d}', d=89))
 
+    def testLiteralBraces(self):
+        """Keep escaped braces literal through both formatting passes."""
+        self.assertEqual('{Y}', self.fmtr.re('{{Y}}'))
+        self.assertEqual(r'{Y}-(\d{3})', self.fmtr.re('{{Y}}-{MILLI}'))
+        self.assertEqual('{Y}-2024', self.fmtr.format('{{Y}}-{Y}', Y=2024))
+        self.assertEqual('{03}', self.fmtr.format('{{{m}}}', m=3))
+
     def testExpandDatetime(self):
         """Expand a single datetime object to a set of keywords"""
         dt = datetime.datetime(2010, 1, 2, 3, 44, 59, 123456)
