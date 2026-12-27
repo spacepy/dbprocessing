@@ -17,10 +17,9 @@ class DBformatter(string.Formatter):
 
     Notes
     -----
-    As this is currently implemented, :meth:`re` may not handle
-    ``{{`` and ``}}`` properly, since regex expansion and basic formatting
-    occur in two different steps, and thus ``{{`` and ``}}`` are already
-    replaced with ``{`` and ``}`` in the second step.
+    Double braces mark literal braces in both :meth:`format` and
+    :meth:`re`. For example, ``{{Y}}`` produces ``{Y}`` without expanding
+    the year field.
     """
 
     SPECIAL_FIELDS = {
@@ -185,7 +184,9 @@ class DBformatter(string.Formatter):
         """
         result = []
         for literal, field, format, conversion in self.parse(format_string):
-            result.append(literal)
+            # parse() unescapes literal braces. Protect them again for
+            # the final formatting pass without escaping actual fields.
+            result.append(literal.replace('{', '{{').replace('}', '}}'))
             orig = self.assemble('', field, format, conversion)
             if field in self.SPECIAL_FIELDS:
                 if kwargs == None or field in kwargs:
