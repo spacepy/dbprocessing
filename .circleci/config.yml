@@ -11,12 +11,12 @@ commands:
           command: |
             . /etc/os-release
             apt_options=()
-            # The legacy Python images use Buster, now off the live mirrors.
-            # Limit the archive to these two commands and keep signature checks.
-            if [ "${VERSION_CODENAME:-}" = buster ]; then
+            # Use signed archives for the legacy Python images only.
+            # Buster's live indexes and Bullseye's security packages return 404.
+            if [[ ${VERSION_CODENAME:-} == buster || ${VERSION_CODENAME:-} == bullseye ]]; then
               sources=$(mktemp --suffix=.list)
               trap 'rm -f "$sources"' EXIT
-              echo 'deb https://archive.debian.org/debian buster main' > "$sources"
+              echo "deb https://archive.debian.org/debian $VERSION_CODENAME main" > "$sources"
               apt_options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-)
             fi
             sudo apt-get "${apt_options[@]}" update
