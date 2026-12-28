@@ -1,5 +1,26 @@
 version: 2.1
 
+commands:
+  install-system-packages:
+    parameters:
+      packages:
+        type: string
+    steps:
+      - run:
+          name: Install << parameters.packages >>
+          command: |
+            . /etc/os-release
+            apt_options=()
+            # Use signed archives for the legacy Python images only.
+            # Buster's live indexes and Bullseye's security packages return 404.
+            if [[ ${VERSION_CODENAME:-} == buster || ${VERSION_CODENAME:-} == bullseye ]]; then
+              sources=$(mktemp --suffix=.list)
+              trap 'rm -f "$sources"' EXIT
+              echo "deb https://archive.debian.org/debian $VERSION_CODENAME main" > "$sources"
+              apt_options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-)
+            fi
+            sudo apt-get "${apt_options[@]}" update
+            sudo apt-get "${apt_options[@]}" install -y << parameters.packages >>
 
 jobs:
   deps:
@@ -18,8 +39,10 @@ jobs:
            command: |
              pip install --user sqlalchemy
              pip install --user python-dateutil
-             sudo apt update
-             sudo apt install python3-pip
+       - install-system-packages:
+           packages: python3-pip
+       - run:
+           command: |
              pip3 install --user "sqlalchemy<2.0"
              pip3 install --user python-dateutil
        - persist_to_workspace:
@@ -76,10 +99,10 @@ jobs:
        - checkout
        - attach_workspace:
            at: ~/.local
+       - install-system-packages:
+           packages: postgresql-client
        - run:
            command: |
-             sudo apt update
-             sudo apt install -y postgresql-client
              createdb -h localhost dbp_unittest -O root
              pip install --user psycopg2
              python setup.py build
@@ -106,10 +129,10 @@ jobs:
        - checkout
        - attach_workspace:
            at: ~/.local
+       - install-system-packages:
+           packages: postgresql-client python3-pip
        - run:
            command: |
-             sudo apt update
-             sudo apt install -y postgresql-client python3-pip
              createdb -h localhost dbp_unittest -O root
              pip3 install --user psycopg2
              python3 setup.py build
@@ -124,10 +147,10 @@ jobs:
        - checkout
        - attach_workspace:
            at: ~/.local
+       - install-system-packages:
+           packages: graphviz
        - run:
            command: |
-             sudo apt update
-             sudo apt install graphviz
              rm -f ./setup.cfg # So sphinx-build doesn't go in ~/dbUtils
              pip install --user "docutils<0.16"
              pip install --user sphinx numpy
